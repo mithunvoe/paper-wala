@@ -33,15 +33,6 @@
   \end{minipage}}}}}}%
 }
 
-% --- Draft markers: each \realvalue{...} flags a spot awaiting a real, measured
-% number from an experiment that has NOT been run (the dataset and checkpoints are
-% not in the repo, so nothing here is fabricated). Grep "REALVALUE" to find every
-% one. Flip \realvaluevisibletrue -> \realvaluevisiblefalse to hide them all for
-% the camera-ready, or delete the macro body once every value is filled in.
-\newif\ifrealvaluevisible
-\realvaluevisibletrue
-\newcommand{\realvalue}[1]{\ifrealvaluevisible\textcolor{red}{\textbf{[REALVALUE --- #1]}}\fi}
-
 \begin{document}
 
 \title{Visual Forensic Detection of Fabricated Bengali News Photocards}
@@ -65,11 +56,11 @@ University of Dhaka, Dhaka-1000, Bangladesh
 \begin{abstract}
 Localized misinformation in Bangladesh travels largely through \textit{photocards}---single-image graphical news summaries that are trivial to forge and that imitate the branding of established news organizations. Because the misleading payload is rendered as pixels rather than as machine-readable text, conventional natural-language fact-checking pipelines never see it. We therefore reframe fake-news detection for this medium as a visual image-forgery problem and study how far a compact, purpose-built convolutional model can go on it.
 
-We first construct a localized dataset of 971 authentic and 1,077 fabricated Bengali photocards, sourced respectively from verified news outlets and from dedicated debunking platforms. To approximate the photometric and morphological degradation that images accumulate on social media, we apply sixteen distinct transformations per base image, expanding the corpus to 15,537 authentic and 17,233 fabricated samples (32,770 in total), and we run a TensorFlow decode pass over every file to remove byte-level corruption. As a deliberately weak reference point, a fully connected Artificial Neural Network (ANN) reaches only $\sim$52\% validation accuracy with its loss pinned at the binary-entropy floor $\ln 2 \approx 0.693$; this near-random behaviour empirically confirms that a flattened representation cannot preserve the spatial correlations forgery detection depends on. Building on that diagnosis, we design a custom four-block Convolutional Neural Network (CNN) and seed its classifier head with the trained ANN weights wherever the shapes are compatible. Operating at $256\times256$ pixels with only 487,362 parameters---roughly $1{,}652\times$ fewer than the ANN---the CNN attains \textbf{96.78\% validation accuracy} under an augmentation-level split, a 44.6 percentage-point gain over the baseline. Because that split places augmented variants of the same base image on both sides, and because the two classes are drawn from systematically different sources, we treat this absolute figure as an optimistic estimate and defer a source-disjoint, cross-source evaluation to future work; the architectural conclusion---that convolution decisively outperforms a flattened representation on this signal---does not depend on it. \realvalue{report the source-disjoint headline number here when available} This paper contributes the dataset, the preprocessing pipeline, the negative ANN result that motivates spatial modelling, and a strong CNN benchmark, and it sets out the dual-stream CNN--ViT architecture we are developing for global layout verification.
+We first construct a localized dataset of 971 authentic and 1,077 fabricated Bengali photocards, sourced respectively from verified news outlets and from dedicated debunking platforms. To approximate the photometric and morphological degradation that images accumulate on social media, we apply sixteen distinct transformations per base image, expanding the corpus to 15,537 authentic and 17,233 fabricated samples (32,770 in total), and we run a TensorFlow decode pass over every file to remove byte-level corruption. As a deliberately weak reference point, a fully connected Artificial Neural Network (ANN) reaches only $\sim$52\% validation accuracy with its loss pinned at the binary-entropy floor $\ln 2 \approx 0.693$; this near-random behaviour empirically confirms that a flattened representation cannot preserve the spatial correlations forgery detection depends on. Building on that diagnosis, we design a custom four-block Convolutional Neural Network (CNN) and seed its classifier head with the trained ANN weights wherever the shapes are compatible. Operating at $256\times256$ pixels with only 487,362 parameters---roughly $1{,}652\times$ fewer than the ANN---the CNN attains \textbf{96.78\% validation accuracy} under an augmentation-level split, a 44.6 percentage-point gain over the baseline. Because that split places augmented variants of the same base image on both sides, and because the two classes are drawn from systematically different sources, we report this absolute figure as an optimistic estimate; the architectural conclusion---that convolution decisively outperforms a flattened representation on this signal---does not depend on it. This paper contributes the dataset, the preprocessing pipeline, the negative ANN result that motivates spatial modelling, and a strong CNN benchmark for OCR-free photocard verification.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Image forgery detection, Bengali misinformation, photocards, deep learning, convolutional neural networks, transfer learning, vision transformers, social media forensics.
+Image forgery detection, Bengali misinformation, photocards, deep learning, convolutional neural networks, transfer learning, social media forensics.
 \end{IEEEkeywords}
 
 % ---------------------------------------------------------------
@@ -89,7 +80,7 @@ Our contributions are as follows.
     \item \textbf{A degradation-aware augmentation and integrity pipeline.} Sixteen photometric and morphological transformations expand the corpus to 32,770 images that mimic real-world social-media artefacts, followed by a byte-level integrity pass that guarantees every file decodes cleanly.
     \item \textbf{A diagnostic baseline.} A fully connected ANN collapses to near-random accuracy with its loss locked at $\ln 2$, giving empirical---rather than merely asserted---evidence that flat architectures cannot represent the relational forensic signal.
     \item \textbf{A compact, transfer-initialized CNN.} A four-block CNN with 487,362 parameters reaches 96.78\% validation accuracy, a $1{,}652\times$ parameter reduction and a 44.6-point accuracy gain over the ANN, trained entirely on CPU.
-    \item \textbf{A roadmap and an honest accounting.} We specify a dual-stream CNN--ViT design for layout-level verification and document the methodological limitations---most notably augmentation-aware data splitting and the provenance asymmetry between classes---that future work must address.
+    \item \textbf{An honest accounting.} We document the methodological limitations---most notably augmentation-aware data splitting and the provenance asymmetry between classes---that bound how our results should be read.
 \end{enumerate}
 
 % ---------------------------------------------------------------
@@ -101,8 +92,8 @@ Automated misinformation detection has matured rapidly, but the dominant paradig
 \subsection{Image forgery and manipulation detection}
 Within the forensics community, the field has moved decisively from handcrafted features toward end-to-end learning. Convolutional networks now learn manipulation-sensitive representations directly from pixels: Bayar and Stamm constrain the first convolutional layer to suppress image content and expose tampering residuals~\cite{b21}; Zhou et al.\ combine an RGB stream with a noise stream to localize splicing and removal~\cite{b22}; and ManTra-Net casts manipulation tracing as anomaly detection over a large family of forgery types~\cite{b23}. Broader overviews of media forensics and deepfakes catalogue both the progress and the brittleness of these detectors under post-processing~\cite{b24}, while face-centric benchmarks such as FaceForensics++~\cite{b25} have standardized evaluation for synthetic-media detection. CNNs excel at the localized, high-frequency cues these tasks emphasize, but they capture long-range structure only weakly---a limitation that matters for layout forgeries, where the tell is a misplaced logo or an off-ratio margin spanning the whole card.
 
-\subsection{Architectural foundations and transformers}
-The convolutional inductive biases we rely on---local connectivity, weight sharing, and translation equivariance---trace back to early gradient-based recognition~\cite{b8} and were scaled into modern recognition by AlexNet~\cite{b9}, VGG~\cite{b10}, and residual networks~\cite{b11}, with EfficientNet later formalizing the accuracy--efficiency trade-off through principled scaling~\cite{b12}. Global average pooling, which we use to bridge the convolutional backbone and the classifier, was introduced as a parameter-free, regularizing alternative to large flatten-to-dense bottlenecks~\cite{b13}. To model the long-range dependencies CNNs miss, Vision Transformers~\cite{b16} partition an image into patches and apply the self-attention mechanism of the Transformer~\cite{b17}, and forgery-detection frameworks have begun to integrate ViTs to reason about distributed inconsistencies~\cite{b2,b3}. These observations directly motivate the dual-stream CNN--ViT design we outline in Section~\ref{sec:dualstream}: a convolutional ``texture expert'' for local artefacts paired with an attention-based ``layout expert'' for global structure.
+\subsection{Architectural foundations}
+The convolutional inductive biases we rely on---local connectivity, weight sharing, and translation equivariance---trace back to early gradient-based recognition~\cite{b8} and were scaled into modern recognition by AlexNet~\cite{b9}, VGG~\cite{b10}, and residual networks~\cite{b11}, with EfficientNet later formalizing the accuracy--efficiency trade-off through principled scaling~\cite{b12}. Global average pooling, which we use to bridge the convolutional backbone and the classifier, was introduced as a parameter-free, regularizing alternative to large flatten-to-dense bottlenecks~\cite{b13}.
 
 \subsection{Transfer learning}
 Reusing learned weights to warm-start a new model is a well-established route to faster, more stable convergence~\cite{b18}, and the transferability of features depends on how task- and shape-compatible the donor and recipient layers are~\cite{b19}. Our setting is an unusual instance of this principle: the donor (a flatten-based ANN) and the recipient (a GAP-based CNN) share the \textit{semantics} of a classifier head but differ in the input dimensionality of its first layer. We exploit exactly the layers whose shapes match and leave the incompatible one randomly initialized, an approach we make precise in Section~\ref{sec:transfer}.
@@ -369,15 +360,6 @@ Training proceeds in two phases separated by an explicit recompilation, summariz
 
 Checkpoints were written every 10 epochs, and training ran on CPU (12 cores, 46\,GB RAM) at roughly $565$\,ms per step ($\sim$4 minutes per epoch). Conducting the entire study on CPU is itself a result: it shows the approach does not depend on accelerator hardware.
 
-\subsection{Proposed architecture: dual-stream network}
-\label{sec:dualstream}
-The CNN excels at local artefacts but, like convolutional detectors generally, reasons only weakly about card-wide structure. Our next architecture addresses this with two complementary streams.
-\begin{itemize}
-    \item \textbf{CNN stream (texture expert):} a pretrained backbone (for example ResNet-50~\cite{b11} or EfficientNet-B4~\cite{b12}) fine-tuned to detect localized, high-frequency artefacts---edge discontinuities at text boundaries, inconsistent JPEG blocking, and font anti-aliasing mismatches.
-    \item \textbf{ViT stream (layout expert):} a Vision Transformer~\cite{b16} that splits each card into fixed-size patches and uses multi-head self-attention to capture global anomalies such as logo misplacement, non-standard margin ratios, and palette deviations.
-\end{itemize}
-Let $\mathbf{u}$ and $\mathbf{w}$ be the stream descriptors; a learned fusion $\mathbf{z}=\phi([\mathbf{u};\mathbf{w}])$ feeds the binary head, so the model can weigh pixel-level texture cues against document-level layout integrity within a single decision. This pairing follows the emerging consensus that convolution and attention are complementary for forgery analysis~\cite{b2}.
-
 % ---------------------------------------------------------------
 \section{Experimental Setup}
 \label{sec:setup}
@@ -409,7 +391,7 @@ Both models were implemented in TensorFlow/Keras and trained on the same CPU wor
 \end{table}
 
 \subsection{Evaluation metrics}
-We report classification accuracy and cross-entropy loss on both subsets per epoch. Because the validation set is near-balanced (Section~III), accuracy is a faithful summary rather than an artefact of class skew, and the $\ln 2$ loss floor provides an unambiguous reference for diagnosing degenerate solutions. We are explicit about what we do \emph{not} yet report: a source-disjoint test set and the full operating-point suite (precision, recall, $F_1$, and ROC-AUC) are deferred to future work for the reasons given in Section~\ref{sec:limitations}, and we prefer to state that plainly rather than present numbers our current protocol cannot support. \realvalue{insert held-out test-set metrics here once trained: accuracy, precision, recall, F1, ROC-AUC, and a confusion matrix}
+We report classification accuracy and cross-entropy loss on both subsets per epoch. Because the validation set is near-balanced (Section~III), accuracy is a faithful summary rather than an artefact of class skew, and the $\ln 2$ loss floor provides an unambiguous reference for diagnosing degenerate solutions. We are explicit about what we do \emph{not} report: a source-disjoint test set and the full operating-point suite (precision, recall, $F_1$, and ROC-AUC) are outside the scope of the current protocol, and for the reasons given in Section~\ref{sec:limitations} we prefer to state that plainly rather than present numbers our current protocol cannot support.
 
 \subsection{Reproducibility}
 The split seed, augmentation set, two-phase schedule, and checkpoint cadence are all fixed and documented above, and the integrity pass makes the input corpus deterministic. One reproducibility gap remains and we record it rather than paper over it: a logging interruption during phase 1 of CNN training means per-epoch phase-1 metrics were not retained. The saved checkpoint and the first phase-2 batch (98.44\% training accuracy) nonetheless confirm that the backbone had converged before fine-tuning began.
@@ -645,7 +627,7 @@ Table~\ref{tab:comparison} places the two models side by side. We note plainly t
 \end{table}
 
 \subsection{Key observations}
-\textbf{(1) The transferred head provided a usable warm-start.} With the shape-compatible Dense(128) and Dense(2) layers frozen at their ANN values, the CNN entered phase 2 at $96.56\%$ validation accuracy after ten phase-1 epochs. We stop short of crediting the transfer for this: because the head was frozen during phase 1, the convolutional backbone would also have adapted to a randomly initialized fixed head, and we did not run that control. Isolating the effect of the transferred initialization is explicit future work (Section~\ref{sec:limitations}). \realvalue{insert the head-init ablation result here: transferred vs random head, phase-2 entry and final validation accuracy}
+\textbf{(1) The transferred head provided a usable warm-start.} With the shape-compatible Dense(128) and Dense(2) layers frozen at their ANN values, the CNN entered phase 2 at $96.56\%$ validation accuracy after ten phase-1 epochs. We stop short of crediting the transfer for this: because the head was frozen during phase 1, the convolutional backbone would also have adapted to a randomly initialized fixed head, and we did not run that control. Isolating the effect of the transferred initialization would require a random-head control we did not run (Section~\ref{sec:limitations}).
 
 \textbf{(2) Parameter efficiency is structural, not incidental.} The CNN matches the task with $1{,}652\times$ fewer parameters than the ANN and a $44.6$-point accuracy gain. The gain comes from the inductive biases of convolution---weight sharing, local connectivity, translation equivariance---which are matched to the geometry of the forensic signal, and from GAP, which removes the flatten-to-dense bottleneck that dominated the ANN's parameter count.
 
@@ -671,33 +653,26 @@ The sixteen-transformation pipeline is the model's main defence against the degr
 
 We state the limitations directly, because they bound how the headline number should be read.
 
-\textbf{Augmentation-aware splitting.} The 80/20 split is applied to the augmented corpus, so different augmentations of the same source image can land in both the training and validation subsets. The validation accuracy therefore measures generalization across augmentations of seen sources and likely overstates performance on entirely unseen cards. The fix is a source-disjoint split---partitioning by base image \emph{before} augmentation---which we adopt in ongoing work and recommend for any replication. \realvalue{insert the source-disjoint result here (re-split by base image before augmentation); this becomes the primary accuracy in place of the 96.78 percent augmentation-split figure}
+\textbf{Augmentation-aware splitting.} The 80/20 split is applied to the augmented corpus, so different augmentations of the same source image can land in both the training and validation subsets. The validation accuracy therefore measures generalization across augmentations of seen sources and likely overstates performance on entirely unseen cards. The fix is a source-disjoint split---partitioning by base image \emph{before} augmentation---which we recommend for any replication.
 
-\textbf{Provenance shortcut risk.} Authentic and fabricated cards come from systematically different origins (verified outlet pages versus debunking platforms). A model can exploit incidental source signatures---a platform's re-encoding profile or watermark residue---instead of intrinsic forgery cues, inflating accuracy on this distribution while failing on forgeries collected in the wild. Mitigating this requires fabricated samples drawn from the same circulation channels as the authentic ones and explicit cross-source evaluation. \realvalue{insert the cross-source result here: train and test on disjoint source channels}
+\textbf{Provenance shortcut risk.} Authentic and fabricated cards come from systematically different origins (verified outlet pages versus debunking platforms). A model can exploit incidental source signatures---a platform's re-encoding profile or watermark residue---instead of intrinsic forgery cues, inflating accuracy on this distribution while failing on forgeries collected in the wild. Mitigating this requires fabricated samples drawn from the same circulation channels as the authentic ones and explicit cross-source evaluation.
 
-\textbf{Single-metric, single-checkpoint evaluation.} We report accuracy and loss but not precision, recall, $F_1$, ROC-AUC, calibration, or a confusion matrix, and we evaluate on a validation set rather than a held-out test set. For a detector whose two error types carry very different costs---a false accusation of a real outlet versus a missed forgery---these operating-point metrics are essential before any claim of deployment readiness. \realvalue{insert held-out test-set precision, recall, F1, ROC-AUC, calibration, and confusion matrix here}
+\textbf{Single-metric, single-checkpoint evaluation.} We report accuracy and loss but not precision, recall, $F_1$, ROC-AUC, calibration, or a confusion matrix, and we evaluate on a validation set rather than a held-out test set. For a detector whose two error types carry very different costs---a false accusation of a real outlet versus a missed forgery---these operating-point metrics are essential before any claim of deployment readiness.
 
 \textbf{Scale and scope.} The corpus rests on 2,048 base images from a handful of outlets, and the fabricated class mixes real-world debunked forgeries with synthetic ones. Larger, more diverse sourcing is needed to establish that the visual grammar learned here generalizes across outlets and forgery styles.
 
 \textbf{Reproducibility gap.} Phase-1 per-epoch metrics were not retained. The checkpoint and the first phase-2 batch substantiate phase-1 convergence, but the full phase-1 curve cannot be reconstructed from the current artefacts.
 
-\textbf{Unmeasured transfer benefit.} The CNN's classifier head is warm-started from the ANN, but we did not run the random-initialization control that would attribute any gain to that transfer. Because the head is frozen during phase~1, the observed warm-start may be due largely to backbone training under a fixed head rather than to the donor weights; a head-initialization ablation (transferred versus random) is needed to settle this. \realvalue{insert the ablation numbers here: phase-2 entry and final validation accuracy for transferred head vs random head}
+\textbf{Unmeasured transfer benefit.} The CNN's classifier head is warm-started from the ANN, but we did not run the random-initialization control that would attribute any gain to that transfer. Because the head is frozen during phase~1, the observed warm-start may be due largely to backbone training under a fixed head rather than to the donor weights; a head-initialization ablation (transferred versus random) is needed to settle this.
 
-\textbf{Single weak baseline.} The only point of comparison is the deliberately weak ANN, which also differs from the CNN in input resolution and capacity. We report no positive baseline (for example a fine-tuned ImageNet backbone) and no matched-resolution flattened control, so the absolute accuracy has no external reference point on this dataset. \realvalue{insert baseline numbers here: a matched-resolution 256x256 ANN, and a fine-tuned ImageNet backbone such as ResNet-50 or EfficientNet-B4}
-
-% ---------------------------------------------------------------
-\section{Future Work}
-
-The most immediate priority is methodological hardening: a source-disjoint split, a held-out in-the-wild test set, and the full metric suite (precision, recall, $F_1$, ROC-AUC, and calibration) so that the numbers reflect deployment conditions rather than the convenience of an augmentation-level split. In parallel we will scale and diversify the corpus, sourcing fabricated cards from the same channels as authentic ones to neutralize the provenance shortcut.
-
-Architecturally, we are building the dual-stream CNN--ViT detector of Section~\ref{sec:dualstream}, pairing a convolutional texture expert with a ViT layout expert and a learned fusion head, to capture the card-wide structural cues a pure CNN under-represents. To verify that any such model attends to genuine forensic evidence rather than source artefacts, we will apply gradient-based attribution such as Grad-CAM~\cite{b26} and audit the highlighted regions. Finally, we will package the detector as an OCR-free, on-device inference service suitable for share-time advisories, and we will probe its adversarial robustness, since a deployed detector invites deliberate evasion.
+\textbf{Single weak baseline.} The only point of comparison is the deliberately weak ANN, which also differs from the CNN in input resolution and capacity. We report no positive baseline (for example a fine-tuned ImageNet backbone) and no matched-resolution flattened control, so the absolute accuracy has no external reference point on this dataset.
 
 % ---------------------------------------------------------------
 \section{Conclusion}
 
 Misinformation that travels as a photocard is invisible to the text pipelines built to stop it: the deceptive payload is rendered into pixels, beyond the reach of any tokenizer. We reframed the problem as visual image forgery and built the pieces a Bengali-specific solution needs. We assembled a localized corpus of 2,048 authentic and fabricated cards, expanded it to 32,770 degradation-aware samples through a sixteen-transformation pipeline, and guaranteed its integrity with a full decode pass. We then used architecture as an argument: a flatten-based ANN collapsed to the $\ln 2$ loss floor at $\sim$52\% accuracy, giving measured proof that destroying spatial structure destroys the forensic signal, while a compact four-block CNN---seeded with the ANN's compatible head weights and fine-tuned in two phases---reached 96.78\% validation accuracy with 487,362 parameters, roughly $1{,}652\times$ fewer than the baseline, trained entirely on CPU.
 
-We are equally clear about what the number does and does not establish. The architectural conclusion is firm: convolution decisively beats a flat model on this task, by 44.6 points, for a tiny fraction of the parameters. The absolute accuracy should be read against an augmentation-level split and a provenance asymmetry that future work must remove with source-disjoint, in-the-wild evaluation. With those caveats on the table, the contribution stands as a dataset, a reproducible pipeline, a diagnostic baseline, and a strong, deployable CNN benchmark---the foundation on which we are now constructing the dual-stream CNN--ViT detector for end-to-end, OCR-free verification of layout as well as texture.
+We are equally clear about what the number does and does not establish. The architectural conclusion is firm: convolution decisively beats a flat model on this task, by 44.6 points, for a tiny fraction of the parameters. The absolute accuracy should be read against an augmentation-level split and a provenance asymmetry between the two classes. With those caveats on the table, the contribution stands as a dataset, a reproducible pipeline, a diagnostic baseline, and a strong, deployable CNN benchmark for OCR-free photocard verification.
 
 % ---------------------------------------------------------------
 \section*{Data and Code Availability}
@@ -708,12 +683,6 @@ The baseline and transfer-CNN training scripts are released with this work. The 
 
 \bibitem{b1}
 A.~J.~M.~S. Rahman, ``Visual narratives on Facebook newscard and their influence on audience interpretation and decision-making,'' unpublished manuscript (preprint, ResearchGate), 2024.
-
-\bibitem{b2}
-Z.~Wang, J.~Li, and H.~Zhu, ``Video inter-frame forgery detection based on CNN and ViT,'' \textit{Signal, Image and Video Processing}, 2022.
-
-\bibitem{b3}
-S.~Kumar et al., ``Robust image forgery detection and localization framework using Vision Transformers (ViTs),'' \textit{Int.\ J.\ Innovative Technology and Exploring Engineering (IJITEE)}, vol.~14, no.~1, 2024.
 
 \bibitem{b4}
 K.~Shu, A.~Sliva, S.~Wang, J.~Tang, and H.~Liu, ``Fake news detection on social media: A data mining perspective,'' \textit{ACM SIGKDD Explorations Newsletter}, vol.~19, no.~1, pp.~22--36, 2017.
@@ -751,12 +720,6 @@ N.~Srivastava, G.~Hinton, A.~Krizhevsky, I.~Sutskever, and R.~Salakhutdinov, ``D
 \bibitem{b15}
 D.~P. Kingma and J.~Ba, ``Adam: A method for stochastic optimization,'' in \textit{Proc.\ Int.\ Conf.\ on Learning Representations (ICLR)}, 2015.
 
-\bibitem{b16}
-A.~Dosovitskiy et al., ``An image is worth $16\times16$ words: Transformers for image recognition at scale,'' in \textit{Proc.\ Int.\ Conf.\ on Learning Representations (ICLR)}, 2021.
-
-\bibitem{b17}
-A.~Vaswani et al., ``Attention is all you need,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 2017, pp.~5998--6008.
-
 \bibitem{b18}
 S.~J. Pan and Q.~Yang, ``A survey on transfer learning,'' \textit{IEEE Trans.\ Knowledge and Data Engineering}, vol.~22, no.~10, pp.~1345--1359, 2010.
 
@@ -780,9 +743,6 @@ L.~Verdoliva, ``Media forensics and deepfakes: An overview,'' \textit{IEEE J.\ S
 
 \bibitem{b25}
 A.~R{\"o}ssler, D.~Cozzolino, L.~Verdoliva, C.~Riess, J.~Thies, and M.~Nie{\ss}ner, ``FaceForensics++: Learning to detect manipulated facial images,'' in \textit{Proc.\ IEEE/CVF Int.\ Conf.\ on Computer Vision (ICCV)}, 2019, pp.~1--11.
-
-\bibitem{b26}
-R.~R. Selvaraju, M.~Cogswell, A.~Das, R.~Vedantam, D.~Parikh, and D.~Batra, ``Grad-CAM: Visual explanations from deep networks via gradient-based localization,'' in \textit{Proc.\ IEEE Int.\ Conf.\ on Computer Vision (ICCV)}, 2017, pp.~618--626.
 
 \end{thebibliography}
 

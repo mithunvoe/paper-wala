@@ -74,9 +74,7 @@ python cnn_transfer.py      # builds the CNN, transfers the compatible head laye
 
 ## Status and caveats
 
-This is an active research project. The reported validation accuracy is measured
-on an augmentation-level split, and the authentic/fabricated classes come from
-different sources; both points are discussed in the paper's
-*Limitations and Threats to Validity* section. A source-disjoint, in-the-wild
-evaluation and a dual-stream CNN--ViT architecture for layout verification are in
-progress.
+The reported validation accuracy is measured on an augmentation-level split, and
+the authentic/fabricated classes come from different sources; both points are
+discussed in the paper's *Limitations and Threats to Validity* section and should
+be read as caveats on the headline number.
