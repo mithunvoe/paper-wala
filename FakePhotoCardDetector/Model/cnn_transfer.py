@@ -9,9 +9,10 @@ from tensorflow.keras import layers
 DATA_DIR = "../Aug/"
 IMG_HEIGHT = 256
 IMG_WIDTH = 256
-# 1024x1024 conv feature maps OOM even at batch=8 (~40GB activations+gradients).
-# 256x256 keeps memory ~500MB/batch; GAP still outputs 256-dim so weight transfer
-# from the ANN is unaffected.
+# 1024x1024 conv feature maps need tens of GB at batch=64 (~40GB activations +
+# gradients across the stack), which OOMs this machine; 256x256 cuts memory ~16x to
+# the ~500MB range. GAP still outputs 256-dim so weight transfer from the ANN is
+# unaffected.
 BATCH_SIZE = 64
 
 # Dense head dims — must match the ANN checkpoint exactly
