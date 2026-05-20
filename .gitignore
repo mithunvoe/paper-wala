@@ -1,0 +1,39 @@
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+*.nav
+*.snm
+*.vrb
+*.run.xml
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Model artifacts and datasets (large, regenerated locally)
+**/checkpoints_ann/
+**/checkpoints_cnn_transfer/
+**/Aug/
+*.keras
+*.h5
+
+# Editor / backup files
+*.save
+*.swp
+*~
+.DS_Store
+
+# Local agent tooling and internal working notes
+.claude/
+SYSTEM PROMPT ELITE RESEARCH.md
