@@ -22,6 +22,13 @@ fewer parameters, trained entirely on CPU. The ANN's near-random performance is
 itself a result: it shows empirically that a flattened representation cannot
 preserve the spatial correlations forgery detection depends on.
 
+> **Read the headline number with care.** The 96.78% is measured on an
+> augmentation-level split (augmented variants of one base image can fall on both
+> sides of the train/validation boundary) and the authentic and fabricated classes
+> are drawn from different sources. It should be read as an optimistic estimate
+> pending a source-disjoint, cross-source evaluation. See *Status and caveats*
+> below and the paper's *Limitations and Threats to Validity* section.
+
 ## Repository structure
 
 ```
